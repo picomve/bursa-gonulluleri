@@ -47,6 +47,22 @@ test("ayrık yazılmış Türkçe harfler de eşleşir", () => {
   assert.deepEqual(titles({ ara: "İzmir".normalize("NFD") }), ["IĞDIR buluşması"]);
 });
 
+test("ek alınca yumuşayan son harf aramayı bozmaz", () => {
+  const softened = [
+    event("Kıyı temizliği", "Bursa", "2027-01-17T10:00:00+03:00"),
+    event("Ağacını dik", "Bursa", "2027-01-18T10:00:00+03:00"),
+    event("Kitabını paylaş", "Bursa", "2027-01-19T10:00:00+03:00"),
+  ];
+  const search = (ara: string) => filterEvents(softened, { ...empty, ara }).map((e) => e.title);
+  assert.deepEqual(search("temizlik"), ["Kıyı temizliği"]);
+  assert.deepEqual(search("TEMİZLİK kıyı"), ["Kıyı temizliği"]);
+  assert.deepEqual(search("ağaç"), ["Ağacını dik"]);
+  assert.deepEqual(search("kitap"), ["Kitabını paylaş"]);
+  // Yalnızca son harf esner; kısa sözcükler olduğu gibi aranır.
+  assert.deepEqual(search("temizlikçi"), []);
+  assert.deepEqual(search("aç"), []);
+});
+
 test("yalnızca yeri olanlar seçilince dolu etkinlikler gizlenir", () => {
   assert.deepEqual(titles({ yer: true }), ["Kıyı temizliği", "Fidan dikimi", "IĞDIR buluşması"]);
 });

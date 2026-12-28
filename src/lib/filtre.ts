@@ -20,6 +20,17 @@ const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
 /** Türkçe kuralla küçültür: "IĞDIR" → "ığdır", "İZMİR" → "izmir". */
 const fold = (text: string) => text.normalize("NFC").toLocaleLowerCase("tr-TR");
 
+const SOFTENED: Record<string, string> = { k: "ğ", ç: "c", p: "b", t: "d" };
+
+/**
+ * Sözcüğün metinde aranacak biçimleri. Sondaki sert ünsüz ek alınca yumuşar:
+ * "temizlik" araması "temizliği" sözcüğünü de bulmalıdır.
+ */
+function wordForms(word: string) {
+  const soft = SOFTENED[word.slice(-1)];
+  return soft && word.length > 2 ? [word, word.slice(0, -1) + soft] : [word];
+}
+
 /** Adres çubuğundan gelen değerleri okur; geçersiz olanları yok sayar. */
 export function parseFilter(params: SearchParams): EventFilter {
   const first = (name: string) => {
@@ -51,12 +62,12 @@ const monthOf = (date: Date) => toLocalInput(date).slice(0, 7);
 
 /** Aranan her sözcük başlıkta ya da buluşma yerinde geçmelidir. */
 export function filterEvents<T extends Filterable>(events: T[], filter: EventFilter): T[] {
-  const words = fold(filter.ara).split(/\s+/).filter(Boolean);
+  const words = fold(filter.ara).split(/\s+/).filter(Boolean).map(wordForms);
   return events.filter((event) => {
     if (filter.yer && event.registered >= event.capacity) return false;
     if (filter.ay && monthOf(event.starts_at) !== filter.ay) return false;
     const text = fold(`${event.title}\n${event.location}`);
-    return words.every((word) => text.includes(word));
+    return words.every((forms) => forms.some((form) => text.includes(form)));
   });
 }
 

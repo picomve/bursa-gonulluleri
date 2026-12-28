@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "db:kur": "node scripts/db-kur.ts",
     "db:baskan": "node scripts/db-baskan.ts"
