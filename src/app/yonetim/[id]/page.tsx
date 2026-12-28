@@ -60,7 +60,12 @@ export default async function ManageEventPage({ params, searchParams }: PageProp
       )}
 
       <section className="mt-12">
-        <h2 className="mb-4 text-2xl font-bold">Katılımcılar</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <h2 className="text-2xl font-bold">Katılımcılar</h2>
+          {participants.length > 0 && (
+            <a href={`/yonetim/${event.id}/katilimcilar`} className="dugme-acik">Listeyi indir</a>
+          )}
+        </div>
         {participants.length > 0 ? (
           <PeopleTable people={participants} label="Katılımcı listesi" />
         ) : (
