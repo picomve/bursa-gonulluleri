@@ -1,18 +1,22 @@
 import Link from "next/link";
+import { EventFilter } from "@/components/event-filter";
 import { EventList } from "@/components/event-list";
 import { Quota } from "@/components/quota";
 import { getDb } from "@/lib/db";
 import { listPastEvents, listUpcomingEvents } from "@/lib/events";
+import { filterEvents, isFiltered, monthOptions, parseFilter } from "@/lib/filtre";
 import { formatLong, formatTime } from "@/lib/format";
 import { getUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const filter = parseFilter(await searchParams);
   const db = await getDb();
   const [upcoming, past, user] = await Promise.all([listUpcomingEvents(db), listPastEvents(db), getUser()]);
   // Öne çıkan: yeri olan en yakın etkinlik.
   const next = upcoming.find((event) => event.registered < event.capacity);
+  const found = filterEvents(upcoming, filter);
 
   return (
     <>
@@ -54,7 +58,18 @@ export default async function HomePage() {
       <section className="mt-16">
         <h2 className="mb-5 text-2xl font-bold">Yaklaşan etkinlikler</h2>
         {upcoming.length > 0 ? (
-          <EventList events={upcoming} />
+          <>
+            <EventFilter filter={filter} months={monthOptions(upcoming, filter.ay)} />
+            <div role="status">
+              {isFiltered(filter) && (
+                <p className={found.length > 0 ? "mb-4 text-soluk" : "border-y border-cizgi py-8"}>
+                  {found.length > 0 ? `${found.length} etkinlik bulundu.` : "Aramana uyan etkinlik yok."}{" "}
+                  <Link href="/" scroll={false} className="baglanti">Filtreleri temizle</Link>
+                </p>
+              )}
+            </div>
+            {found.length > 0 && <EventList events={found} />}
+          </>
         ) : (
           <p className="border-y border-cizgi py-8 text-soluk">
             Şu an ilan edilmiş etkinlik yok. Yeni etkinlikler burada görünecek.
